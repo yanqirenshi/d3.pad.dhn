@@ -8,10 +8,12 @@
     "exports": {
         ".": {
             "import": "./dist/index.js"
-        }
+        },
+        "./samples/*": "./samples/*"
     },
     "files": [
         "dist",
+        "samples",
         "README.md"
     ],
     "scripts": {

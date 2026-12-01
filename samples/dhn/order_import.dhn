@@ -1,0 +1,139 @@
+CONNECT("sample_db") {
+}
+
+// ワークテーブル名の払い出しと変数の初期化
+SET() {
+    // description: 受注明細の一時置き場
+    $wk_order = GENERATE_WKNAME("wk_order");
+    $wk_customer = GENERATE_WKNAME("wk_customer");
+    $status = "";
+}
+
+SET_FROM_QUERY() {
+    // description: 処理日（YYYYMMDD）を取得
+    $date = SELECT TO_CHAR(CURRENT_DATE(), 'YYYYMMDD');
+}
+
+// description: 取り込み用テーブルを空にする
+SQL($_SQL_AUTO_COMMIT_ON) {
+    DELETE FROM t_order_import
+}
+
+// description: 取り込み用テーブルを再構築
+*EXECUTE_DS_CMD() {
+    ($RESULT1, $STD1)
+        = dwtab_rebuild "${ENV_CURRENT_DB}" "t_order_import" 0 2 0;
+}
+
+*EXPORT_WK($ENV_CURRENT_DB,
+           $wk_order,
+           $_EXPORT_MODE_RECREATE,
+           $_ERROR_MODE_CONTINUE,
+           $_TABLE_CREATE_MODE_NORMAL) {
+    SELECT order_id
+         , customer_id
+         , product_id
+         , shop_id
+         , quantity
+         , unit_price
+         , order_date
+      FROM t_order_import
+     WHERE order_date IS NOT NULL
+}
+
+EXPORT_WK($ENV_CURRENT_DB,
+          $wk_customer,
+          $_EXPORT_MODE_RECREATE,
+          $_ERROR_MODE_CONTINUE,
+          $_TABLE_CREATE_MODE_NORMAL) {
+    SELECT DISTINCT
+           customer_id
+      FROM t_order_import
+}
+
+PARALLEL {
+    TASK () {
+        // description: 受注明細を受注テーブルへ追記
+        *EXPORT($ENV_CURRENT_DB,
+                "t_order",
+                $_EXPORT_MODE_APPEND,
+                $_ERROR_MODE_CONTINUE,
+                $_TABLE_CREATE_MODE_NORMAL) {
+            SELECT o.order_id
+                 , o.customer_id
+                 , o.product_id
+                 , o.shop_id
+                 , o.quantity
+                 , o.quantity * o.unit_price AS amount
+                 , o.order_date
+              FROM ${wk_order} o
+        }
+    }
+
+    TASK () {
+        // description: 顧客マスタを作り直す
+        EXPORT($ENV_CURRENT_DB,
+               "m_customer",
+               $_EXPORT_MODE_TRUNCATE,
+               $_ERROR_MODE_CONTINUE,
+               $_TABLE_CREATE_MODE_NORMAL) {
+            SELECT c.customer_id
+                 , s.customer_name
+                 , s.region
+              FROM ${wk_customer} c
+              LEFT OUTER JOIN m_customer_source s
+                ON c.customer_id = s.customer_id
+        }
+    }
+}
+
+SET_FROM_QUERY() {
+    @shops(shop_id, shop_type)
+      = SELECT shop_id
+             , shop_type
+          FROM m_shop
+}
+
+FOREACH (@shops) {
+    CASE {
+        WHEN ($shops_shop_type == "online") {
+            SQL($_SQL_AUTO_COMMIT_ON) {
+                UPDATE t_order
+                   SET channel = 'web'
+                 WHERE shop_id = 'S001'
+            }
+        }
+
+        WHEN ($shops_shop_type == "closed") {
+            // 何もしない
+        }
+
+        ELSE {
+            SET() {
+                $status = $status..","..$shops_shop_id;
+            }
+        }
+    }
+}
+
+SQL($_SQL_AUTO_COMMIT_ON) {
+    INSERT INTO t_import_log (import_date, shop_list)
+    VALUES ('20260101', 'S001')
+}
+
+// description: 受注テーブルをメモリにロード
+EXECUTE_DS_CMD() {
+    ($RESULT1, $STD1)
+        = dwmem_load 1 "${ENV_CURRENT_DB}" "t_order";
+}
+
+*EXECUTE_DS_CMD() {
+    ($RESULT1, $STD1)
+        = dwscr_execute "SCRIPT_ROOT/sample/sales_summary.dhn" "C:/sample/log/${date}_script.log";
+}
+
+// description: t_order → C:\sample\export\t_order.csv
+EXECUTE_DS_CMD() {
+    ($RESULT1, $STD1)
+        = dwtab_export_csv "sample_db" "select * from t_order" "C:\sample\export" "t_order.csv" 1 "," "utf8";
+}

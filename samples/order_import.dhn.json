@@ -1,0 +1,1135 @@
+{
+  "file": "sample/order_import.dhn",
+  "blocks": [
+    {
+      "name": "CONNECT",
+      "args": [
+        "\"sample_db\""
+      ],
+      "body": ""
+    },
+    {
+      "name": "SET",
+      "args": [],
+      "comments": [
+        "ワークテーブル名の払い出しと変数の初期化"
+      ],
+      "body": "// description: 受注明細の一時置き場\n    $wk_order = GENERATE_WKNAME(\"wk_order\");\n    $wk_customer = GENERATE_WKNAME(\"wk_customer\");\n    $status = \"\";",
+      "statements": [
+        {
+          "raw": "$wk_order = GENERATE_WKNAME(\"wk_order\")",
+          "comments": [
+            "description: 受注明細の一時置き場"
+          ],
+          "assign": {
+            "targets": [
+              "$wk_order"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "GENERATE_WKNAME",
+              "args": [
+                "\"wk_order\""
+              ]
+            }
+          }
+        },
+        {
+          "raw": "$wk_customer = GENERATE_WKNAME(\"wk_customer\")",
+          "assign": {
+            "targets": [
+              "$wk_customer"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "GENERATE_WKNAME",
+              "args": [
+                "\"wk_customer\""
+              ]
+            }
+          }
+        },
+        {
+          "raw": "$status = \"\"",
+          "assign": {
+            "targets": [
+              "$status"
+            ],
+            "value": {
+              "kind": "literal",
+              "text": "\"\""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SET_FROM_QUERY",
+      "args": [],
+      "body": "// description: 処理日（YYYYMMDD）を取得\n    $date = SELECT TO_CHAR(CURRENT_DATE(), 'YYYYMMDD');",
+      "statements": [
+        {
+          "raw": "$date = SELECT TO_CHAR(CURRENT_DATE(), 'YYYYMMDD')",
+          "comments": [
+            "description: 処理日（YYYYMMDD）を取得"
+          ],
+          "assign": {
+            "targets": [
+              "$date"
+            ],
+            "value": {
+              "kind": "sql",
+              "text": "SELECT TO_CHAR(CURRENT_DATE(), 'YYYYMMDD')",
+              "parsed": {
+                "type": "select",
+                "distinct": false,
+                "columns": [
+                  {
+                    "expr": {
+                      "type": "call",
+                      "name": "TO_CHAR",
+                      "args": [
+                        {
+                          "type": "call",
+                          "name": "CURRENT_DATE",
+                          "args": []
+                        },
+                        {
+                          "type": "string",
+                          "text": "YYYYMMDD"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SQL",
+      "args": [
+        "$_SQL_AUTO_COMMIT_ON"
+      ],
+      "comments": [
+        "description: 取り込み用テーブルを空にする"
+      ],
+      "description": "取り込み用テーブルを空にする",
+      "body": "DELETE FROM t_order_import",
+      "sql_statements": [
+        {
+          "raw": "DELETE FROM t_order_import",
+          "parsed": {
+            "type": "delete",
+            "table": "t_order_import"
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXECUTE_DS_CMD",
+      "starred": true,
+      "args": [],
+      "comments": [
+        "description: 取り込み用テーブルを再構築"
+      ],
+      "description": "取り込み用テーブルを再構築",
+      "body": "($RESULT1, $STD1)\n        = dwtab_rebuild \"${ENV_CURRENT_DB}\" \"t_order_import\" 0 2 0;",
+      "statements": [
+        {
+          "raw": "($RESULT1, $STD1)\n        = dwtab_rebuild \"${ENV_CURRENT_DB}\" \"t_order_import\" 0 2 0",
+          "assign": {
+            "targets": [
+              "$RESULT1",
+              "$STD1"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "dwtab_rebuild",
+              "args": [
+                "\"${ENV_CURRENT_DB}\"",
+                "\"t_order_import\"",
+                "0",
+                "2",
+                "0"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXPORT_WK",
+      "starred": true,
+      "args": [
+        "$ENV_CURRENT_DB",
+        "$wk_order",
+        "$_EXPORT_MODE_RECREATE",
+        "$_ERROR_MODE_CONTINUE",
+        "$_TABLE_CREATE_MODE_NORMAL"
+      ],
+      "body": "SELECT order_id\n         , customer_id\n         , product_id\n         , shop_id\n         , quantity\n         , unit_price\n         , order_date\n      FROM t_order_import\n     WHERE order_date IS NOT NULL",
+      "sql_statements": [
+        {
+          "raw": "SELECT order_id\n         , customer_id\n         , product_id\n         , shop_id\n         , quantity\n         , unit_price\n         , order_date\n      FROM t_order_import\n     WHERE order_date IS NOT NULL",
+          "parsed": {
+            "type": "select",
+            "distinct": false,
+            "columns": [
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "order_id"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "customer_id"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "product_id"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "shop_id"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "quantity"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "unit_price"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "order_date"
+                }
+              }
+            ],
+            "from": {
+              "base": {
+                "source": {
+                  "type": "table",
+                  "name": "t_order_import"
+                }
+              }
+            },
+            "filter": {
+              "type": "is_null",
+              "expr": {
+                "type": "column",
+                "name": "order_date"
+              },
+              "negated": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXPORT_WK",
+      "args": [
+        "$ENV_CURRENT_DB",
+        "$wk_customer",
+        "$_EXPORT_MODE_RECREATE",
+        "$_ERROR_MODE_CONTINUE",
+        "$_TABLE_CREATE_MODE_NORMAL"
+      ],
+      "body": "SELECT DISTINCT\n           customer_id\n      FROM t_order_import",
+      "sql_statements": [
+        {
+          "raw": "SELECT DISTINCT\n           customer_id\n      FROM t_order_import",
+          "parsed": {
+            "type": "select",
+            "distinct": true,
+            "columns": [
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "customer_id"
+                }
+              }
+            ],
+            "from": {
+              "base": {
+                "source": {
+                  "type": "table",
+                  "name": "t_order_import"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "PARALLEL",
+      "args": [],
+      "children": [
+        {
+          "name": "TASK",
+          "args": [],
+          "children": [
+            {
+              "name": "EXPORT",
+              "starred": true,
+              "args": [
+                "$ENV_CURRENT_DB",
+                "\"t_order\"",
+                "$_EXPORT_MODE_APPEND",
+                "$_ERROR_MODE_CONTINUE",
+                "$_TABLE_CREATE_MODE_NORMAL"
+              ],
+              "comments": [
+                "description: 受注明細を受注テーブルへ追記"
+              ],
+              "description": "受注明細を受注テーブルへ追記",
+              "body": "SELECT o.order_id\n                 , o.customer_id\n                 , o.product_id\n                 , o.shop_id\n                 , o.quantity\n                 , o.quantity * o.unit_price AS amount\n                 , o.order_date\n              FROM ${wk_order} o",
+              "sql_statements": [
+                {
+                  "raw": "SELECT o.order_id\n                 , o.customer_id\n                 , o.product_id\n                 , o.shop_id\n                 , o.quantity\n                 , o.quantity * o.unit_price AS amount\n                 , o.order_date\n              FROM ${wk_order} o",
+                  "parsed": {
+                    "type": "select",
+                    "distinct": false,
+                    "columns": [
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "o",
+                          "name": "order_id"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "o",
+                          "name": "customer_id"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "o",
+                          "name": "product_id"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "o",
+                          "name": "shop_id"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "o",
+                          "name": "quantity"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "binary",
+                          "op": "*",
+                          "left": {
+                            "type": "column",
+                            "qualifier": "o",
+                            "name": "quantity"
+                          },
+                          "right": {
+                            "type": "column",
+                            "qualifier": "o",
+                            "name": "unit_price"
+                          }
+                        },
+                        "alias": "amount"
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "o",
+                          "name": "order_date"
+                        }
+                      }
+                    ],
+                    "from": {
+                      "base": {
+                        "source": {
+                          "type": "table",
+                          "name": "${wk_order}"
+                        },
+                        "alias": "o"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "TASK",
+          "args": [],
+          "children": [
+            {
+              "name": "EXPORT",
+              "args": [
+                "$ENV_CURRENT_DB",
+                "\"m_customer\"",
+                "$_EXPORT_MODE_TRUNCATE",
+                "$_ERROR_MODE_CONTINUE",
+                "$_TABLE_CREATE_MODE_NORMAL"
+              ],
+              "comments": [
+                "description: 顧客マスタを作り直す"
+              ],
+              "description": "顧客マスタを作り直す",
+              "body": "SELECT c.customer_id\n                 , s.customer_name\n                 , s.region\n              FROM ${wk_customer} c\n              LEFT OUTER JOIN m_customer_source s\n                ON c.customer_id = s.customer_id",
+              "sql_statements": [
+                {
+                  "raw": "SELECT c.customer_id\n                 , s.customer_name\n                 , s.region\n              FROM ${wk_customer} c\n              LEFT OUTER JOIN m_customer_source s\n                ON c.customer_id = s.customer_id",
+                  "parsed": {
+                    "type": "select",
+                    "distinct": false,
+                    "columns": [
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "c",
+                          "name": "customer_id"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "s",
+                          "name": "customer_name"
+                        }
+                      },
+                      {
+                        "expr": {
+                          "type": "column",
+                          "qualifier": "s",
+                          "name": "region"
+                        }
+                      }
+                    ],
+                    "from": {
+                      "base": {
+                        "source": {
+                          "type": "table",
+                          "name": "${wk_customer}"
+                        },
+                        "alias": "c"
+                      },
+                      "joins": [
+                        {
+                          "kind": "LEFT OUTER",
+                          "table": {
+                            "source": {
+                              "type": "table",
+                              "name": "m_customer_source"
+                            },
+                            "alias": "s"
+                          },
+                          "on": {
+                            "type": "binary",
+                            "op": "=",
+                            "left": {
+                              "type": "column",
+                              "qualifier": "c",
+                              "name": "customer_id"
+                            },
+                            "right": {
+                              "type": "column",
+                              "qualifier": "s",
+                              "name": "customer_id"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SET_FROM_QUERY",
+      "args": [],
+      "body": "@shops(shop_id, shop_type)\n      = SELECT shop_id\n             , shop_type\n          FROM m_shop",
+      "statements": [
+        {
+          "raw": "@shops(shop_id, shop_type)\n      = SELECT shop_id\n             , shop_type\n          FROM m_shop",
+          "assign": {
+            "targets": [
+              "@shops(shop_id, shop_type)"
+            ],
+            "value": {
+              "kind": "sql",
+              "text": "SELECT shop_id\n             , shop_type\n          FROM m_shop",
+              "parsed": {
+                "type": "select",
+                "distinct": false,
+                "columns": [
+                  {
+                    "expr": {
+                      "type": "column",
+                      "name": "shop_id"
+                    }
+                  },
+                  {
+                    "expr": {
+                      "type": "column",
+                      "name": "shop_type"
+                    }
+                  }
+                ],
+                "from": {
+                  "base": {
+                    "source": {
+                      "type": "table",
+                      "name": "m_shop"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FOREACH",
+      "args": [
+        "@shops"
+      ],
+      "children": [
+        {
+          "name": "CASE",
+          "args": [],
+          "children": [
+            {
+              "name": "WHEN",
+              "args": [
+                "$shops_shop_type == \"online\""
+              ],
+              "children": [
+                {
+                  "name": "SQL",
+                  "args": [
+                    "$_SQL_AUTO_COMMIT_ON"
+                  ],
+                  "body": "UPDATE t_order\n                   SET channel = 'web'\n                 WHERE shop_id = 'S001'",
+                  "sql_statements": [
+                    {
+                      "raw": "UPDATE t_order\n                   SET channel = 'web'\n                 WHERE shop_id = 'S001'",
+                      "parsed": {
+                        "type": "update",
+                        "table": "t_order",
+                        "set": [
+                          [
+                            "channel",
+                            {
+                              "type": "string",
+                              "text": "web"
+                            }
+                          ]
+                        ],
+                        "filter": {
+                          "type": "binary",
+                          "op": "=",
+                          "left": {
+                            "type": "column",
+                            "name": "shop_id"
+                          },
+                          "right": {
+                            "type": "string",
+                            "text": "S001"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "WHEN",
+              "args": [
+                "$shops_shop_type == \"closed\""
+              ],
+              "body": "// 何もしない",
+              "statements": [
+                {
+                  "raw": "",
+                  "comments": [
+                    "何もしない"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ELSE",
+              "args": [],
+              "children": [
+                {
+                  "name": "SET",
+                  "args": [],
+                  "body": "$status = $status..\",\"..$shops_shop_id;",
+                  "statements": [
+                    {
+                      "raw": "$status = $status..\",\"..$shops_shop_id",
+                      "assign": {
+                        "targets": [
+                          "$status"
+                        ],
+                        "value": {
+                          "kind": "literal",
+                          "text": "$status..\",\"..$shops_shop_id"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SQL",
+      "args": [
+        "$_SQL_AUTO_COMMIT_ON"
+      ],
+      "body": "INSERT INTO t_import_log (import_date, shop_list)\n    VALUES ('20260101', 'S001')",
+      "sql_statements": [
+        {
+          "raw": "INSERT INTO t_import_log (import_date, shop_list)\n    VALUES ('20260101', 'S001')",
+          "parsed": {
+            "type": "insert",
+            "table": "t_import_log",
+            "columns": [
+              "import_date",
+              "shop_list"
+            ],
+            "source": {
+              "type": "values",
+              "rows": [
+                [
+                  {
+                    "type": "string",
+                    "text": "20260101"
+                  },
+                  {
+                    "type": "string",
+                    "text": "S001"
+                  }
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXECUTE_DS_CMD",
+      "args": [],
+      "comments": [
+        "description: 受注テーブルをメモリにロード"
+      ],
+      "description": "受注テーブルをメモリにロード",
+      "body": "($RESULT1, $STD1)\n        = dwmem_load 1 \"${ENV_CURRENT_DB}\" \"t_order\";",
+      "statements": [
+        {
+          "raw": "($RESULT1, $STD1)\n        = dwmem_load 1 \"${ENV_CURRENT_DB}\" \"t_order\"",
+          "assign": {
+            "targets": [
+              "$RESULT1",
+              "$STD1"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "dwmem_load",
+              "args": [
+                "1",
+                "\"${ENV_CURRENT_DB}\"",
+                "\"t_order\""
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXECUTE_DS_CMD",
+      "starred": true,
+      "args": [],
+      "body": "($RESULT1, $STD1)\n        = dwscr_execute \"SCRIPT_ROOT/sample/sales_summary.dhn\" \"C:/sample/log/${date}_script.log\";",
+      "statements": [
+        {
+          "raw": "($RESULT1, $STD1)\n        = dwscr_execute \"SCRIPT_ROOT/sample/sales_summary.dhn\" \"C:/sample/log/${date}_script.log\"",
+          "assign": {
+            "targets": [
+              "$RESULT1",
+              "$STD1"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "dwscr_execute",
+              "args": [
+                "\"SCRIPT_ROOT/sample/sales_summary.dhn\"",
+                "\"C:/sample/log/${date}_script.log\""
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXECUTE_DS_CMD",
+      "args": [],
+      "comments": [
+        "description: t_order → C:\\sample\\export\\t_order.csv"
+      ],
+      "description": "t_order → C:\\sample\\export\\t_order.csv",
+      "body": "($RESULT1, $STD1)\n        = dwtab_export_csv \"sample_db\" \"select * from t_order\" \"C:\\sample\\export\" \"t_order.csv\" 1 \",\" \"utf8\";",
+      "statements": [
+        {
+          "raw": "($RESULT1, $STD1)\n        = dwtab_export_csv \"sample_db\" \"select * from t_order\" \"C:\\sample\\export\" \"t_order.csv\" 1 \",\" \"utf8\"",
+          "assign": {
+            "targets": [
+              "$RESULT1",
+              "$STD1"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "dwtab_export_csv",
+              "args": [
+                "\"sample_db\"",
+                "\"select * from t_order\"",
+                "\"C:\\sample\\export\"",
+                "\"t_order.csv\"",
+                "1",
+                "\",\"",
+                "\"utf8\""
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "lineage": [
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "order_id",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "order_id",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "customer_id",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "customer_id",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "product_id",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "product_id",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "shop_id",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "shop_id",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "quantity",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "quantity",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "unit_price",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "unit_price",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "order_date",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "order_date",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order_import",
+        "column": "customer_id",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_customer",
+        "column": "customer_id",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "order_id",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "order_id",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "customer_id",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "customer_id",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "product_id",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "product_id",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "shop_id",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "shop_id",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "quantity",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "quantity",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "quantity",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "amount",
+        "kind": "table"
+      },
+      "description": [
+        "o.quantity * o.unit_price"
+      ]
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "unit_price",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "amount",
+        "kind": "table"
+      },
+      "description": [
+        "o.quantity * o.unit_price"
+      ]
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_order",
+        "column": "order_date",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "order_date",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_customer",
+        "column": "customer_id",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "m_customer",
+        "column": "customer_id",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "m_customer_source",
+        "column": "customer_name",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "m_customer",
+        "column": "customer_name",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "m_customer_source",
+        "column": "region",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "m_customer",
+        "column": "region",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "",
+        "schema": "",
+        "table": "",
+        "column": "",
+        "kind": ""
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "channel",
+        "kind": "table"
+      },
+      "description": [
+        "'web'"
+      ],
+      "unresolved": true
+    },
+    {
+      "from": {
+        "db": "",
+        "schema": "",
+        "table": "",
+        "column": "",
+        "kind": ""
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_import_log",
+        "column": "import_date",
+        "kind": "table"
+      },
+      "description": [
+        "リテラル値: '20260101'"
+      ],
+      "unresolved": true
+    },
+    {
+      "from": {
+        "db": "",
+        "schema": "",
+        "table": "",
+        "column": "",
+        "kind": ""
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_import_log",
+        "column": "shop_list",
+        "kind": "table"
+      },
+      "description": [
+        "リテラル値: 'S001'"
+      ],
+      "unresolved": true
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "*",
+        "kind": "table"
+      },
+      "to": {
+        "db": "",
+        "schema": "",
+        "table": "t_order.csv",
+        "column": "",
+        "kind": "csv"
+      },
+      "description": [
+        "SELECT * のため列を特定できません",
+        "select * from t_order"
+      ],
+      "unresolved": true
+    }
+  ]
+}

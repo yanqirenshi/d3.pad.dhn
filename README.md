@@ -64,6 +64,32 @@ WBS ID が分かった要素は `/wbs/<wbs_id>` へのリンクとして描画�
 | `height` | SVG の高さを固定する |
 | `fillHeight` | `true` なら描画先コンテナの高さに合わせる |
 
+## サンプルデータ
+
+`samples/` に、架空の業務を題材にした匿名化済みのサンプルがある。
+実在の業務・テーブル・パスとは関係ない。
+
+| ファイル | 内容 |
+|---|---|
+| `samples/dhn/order_import.dhn` | 受注データ取り込み（メイン）の `.dhn` ソース |
+| `samples/dhn/sales_summary.dhn` | 売上集計（メインから `dwscr_execute` で呼ばれる）の `.dhn` ソース |
+| `samples/order_import.dhn.json` | 上記を dhn-parser で解析した出力 |
+| `samples/sales_summary.dhn.json` | 同上 |
+
+2本あわせて、このパッケージが描画できる全種類の要素（SET / SET QUERY / GENERATE_WKNAME / SQL / EXPORT / EXPORT_WK / COMMAND / PARALLEL / FOREACH / CASE / EXECUTE）を含む。
+呼び出し先を展開して表示する例は次のとおり。
+
+```jsx
+import orderImport from '@yanqirenshi/d3.pad.dhn/samples/order_import.dhn.json';
+import salesSummary from '@yanqirenshi/d3.pad.dhn/samples/sales_summary.dhn.json';
+
+const sub = dhnDocumentToPadNodes(salesSummary);
+const nodes = dhnDocumentToPadNodes(orderImport, (file)=> (
+    file === 'sales_summary.dhn' ? { nodes: sub, wbsId: null } : null
+));
+const pad = new Pad({ width: 1200, center: true }).data(nodes);
+```
+
 ## ビルドと公開
 
 ```sh

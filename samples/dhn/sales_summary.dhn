@@ -1,0 +1,31 @@
+CONNECT("sample_db") {
+}
+
+SET() {
+    $wk_sales = GENERATE_WKNAME("wk_sales");
+}
+
+*EXPORT_WK($ENV_CURRENT_DB,
+           $wk_sales,
+           $_EXPORT_MODE_RECREATE,
+           $_ERROR_MODE_CONTINUE,
+           $_TABLE_CREATE_MODE_NORMAL) {
+    SELECT product_id
+         , SUM(amount) AS amount
+      FROM t_order
+     GROUP BY product_id
+}
+
+// description: 商品別の売上を集計テーブルへ
+*EXPORT($ENV_CURRENT_DB,
+        "t_sales_by_product",
+        $_EXPORT_MODE_TRUNCATE,
+        $_ERROR_MODE_CONTINUE,
+        $_TABLE_CREATE_MODE_NORMAL) {
+    SELECT s.product_id
+         , p.product_name
+         , s.amount
+      FROM ${wk_sales} s
+     INNER JOIN m_product p
+        ON s.product_id = p.product_id
+}

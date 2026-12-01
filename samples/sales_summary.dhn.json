@@ -1,0 +1,258 @@
+{
+  "file": "sample/sales_summary.dhn",
+  "blocks": [
+    {
+      "name": "CONNECT",
+      "args": [
+        "\"sample_db\""
+      ],
+      "body": ""
+    },
+    {
+      "name": "SET",
+      "args": [],
+      "body": "$wk_sales = GENERATE_WKNAME(\"wk_sales\");",
+      "statements": [
+        {
+          "raw": "$wk_sales = GENERATE_WKNAME(\"wk_sales\")",
+          "assign": {
+            "targets": [
+              "$wk_sales"
+            ],
+            "value": {
+              "kind": "call",
+              "name": "GENERATE_WKNAME",
+              "args": [
+                "\"wk_sales\""
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXPORT_WK",
+      "starred": true,
+      "args": [
+        "$ENV_CURRENT_DB",
+        "$wk_sales",
+        "$_EXPORT_MODE_RECREATE",
+        "$_ERROR_MODE_CONTINUE",
+        "$_TABLE_CREATE_MODE_NORMAL"
+      ],
+      "body": "SELECT product_id\n         , SUM(amount) AS amount\n      FROM t_order\n     GROUP BY product_id",
+      "sql_statements": [
+        {
+          "raw": "SELECT product_id\n         , SUM(amount) AS amount\n      FROM t_order\n     GROUP BY product_id",
+          "parsed": {
+            "type": "select",
+            "distinct": false,
+            "columns": [
+              {
+                "expr": {
+                  "type": "column",
+                  "name": "product_id"
+                }
+              },
+              {
+                "expr": {
+                  "type": "call",
+                  "name": "SUM",
+                  "args": [
+                    {
+                      "type": "column",
+                      "name": "amount"
+                    }
+                  ]
+                },
+                "alias": "amount"
+              }
+            ],
+            "from": {
+              "base": {
+                "source": {
+                  "type": "table",
+                  "name": "t_order"
+                }
+              }
+            },
+            "group_by": [
+              {
+                "type": "column",
+                "name": "product_id"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "EXPORT",
+      "starred": true,
+      "args": [
+        "$ENV_CURRENT_DB",
+        "\"t_sales_by_product\"",
+        "$_EXPORT_MODE_TRUNCATE",
+        "$_ERROR_MODE_CONTINUE",
+        "$_TABLE_CREATE_MODE_NORMAL"
+      ],
+      "comments": [
+        "description: 商品別の売上を集計テーブルへ"
+      ],
+      "description": "商品別の売上を集計テーブルへ",
+      "body": "SELECT s.product_id\n         , p.product_name\n         , s.amount\n      FROM ${wk_sales} s\n     INNER JOIN m_product p\n        ON s.product_id = p.product_id",
+      "sql_statements": [
+        {
+          "raw": "SELECT s.product_id\n         , p.product_name\n         , s.amount\n      FROM ${wk_sales} s\n     INNER JOIN m_product p\n        ON s.product_id = p.product_id",
+          "parsed": {
+            "type": "select",
+            "distinct": false,
+            "columns": [
+              {
+                "expr": {
+                  "type": "column",
+                  "qualifier": "s",
+                  "name": "product_id"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "qualifier": "p",
+                  "name": "product_name"
+                }
+              },
+              {
+                "expr": {
+                  "type": "column",
+                  "qualifier": "s",
+                  "name": "amount"
+                }
+              }
+            ],
+            "from": {
+              "base": {
+                "source": {
+                  "type": "table",
+                  "name": "${wk_sales}"
+                },
+                "alias": "s"
+              },
+              "joins": [
+                {
+                  "kind": "INNER",
+                  "table": {
+                    "source": {
+                      "type": "table",
+                      "name": "m_product"
+                    },
+                    "alias": "p"
+                  },
+                  "on": {
+                    "type": "binary",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "qualifier": "s",
+                      "name": "product_id"
+                    },
+                    "right": {
+                      "type": "column",
+                      "qualifier": "p",
+                      "name": "product_id"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "lineage": [
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "product_id",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_sales",
+        "column": "product_id",
+        "kind": "work_table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_order",
+        "column": "amount",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_sales",
+        "column": "amount",
+        "kind": "work_table"
+      },
+      "description": [
+        "SUM(amount)"
+      ]
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_sales",
+        "column": "product_id",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_sales_by_product",
+        "column": "product_id",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "m_product",
+        "column": "product_name",
+        "kind": "table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_sales_by_product",
+        "column": "product_name",
+        "kind": "table"
+      }
+    },
+    {
+      "from": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "wk_sales",
+        "column": "amount",
+        "kind": "work_table"
+      },
+      "to": {
+        "db": "sample_db",
+        "schema": "",
+        "table": "t_sales_by_product",
+        "column": "amount",
+        "kind": "table"
+      }
+    }
+  ]
+}
