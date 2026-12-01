@@ -1,0 +1,49 @@
+{
+    "name": "@yanqirenshi/d3.pad.dhn",
+    "version": "0.1.0",
+    "description": "PAD (Problem Analysis Diagram) renderer for Dr.Sum DataDeliverer .dhn scripts, built on d3 and React",
+    "type": "module",
+    "main": "dist/index.js",
+    "module": "dist/index.js",
+    "exports": {
+        ".": {
+            "import": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist",
+        "README.md"
+    ],
+    "scripts": {
+        "transpile": "babel src -d dist --copy-files",
+        "prepublishOnly": "npm run transpile"
+    },
+    "author": "yanqirenshi@gmail.com",
+    "license": "MIT",
+    "keywords": [
+        "d3",
+        "pad",
+        "problem-analysis-diagram",
+        "dhn",
+        "dr.sum",
+        "react",
+        "visualization"
+    ],
+    "peerDependencies": {
+        "react": "^18.0.0 || ^19.0.0",
+        "react-dom": "^18.0.0 || ^19.0.0"
+    },
+    "dependencies": {
+        "@yanqirenshi/colonoscope": "^0.3.2",
+        "d3": "^7.9.0"
+    },
+    "devDependencies": {
+        "@babel/cli": "^7.12.10",
+        "@babel/core": "^7.12.10",
+        "@babel/preset-env": "^7.12.11",
+        "@babel/preset-react": "^7.12.10"
+    },
+    "publishConfig": {
+        "access": "public"
+    }
+}
